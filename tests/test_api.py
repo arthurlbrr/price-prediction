@@ -15,7 +15,7 @@ BIEN = {
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:  # le with déclenche le chargement du modèle
+    with TestClient(app) as c:
         yield c
 
 
