@@ -2,28 +2,34 @@
 name = "estimation-immo"
 version = "0.1.0"
 requires-python = ">=3.12"
+# ce que l'API utilise ; le reste est dans les groupes, pour alléger l'image Docker
 dependencies = [
     "fastapi>=0.168.1",
     "joblib>=1.6.0",
-    "jupyter>=1.1.1",
     "lightgbm>=4.7.0",
-    "matplotlib>=3.11.2",
     "numpy>=2.5.5",
     "pandas>=3.1.2",
-    "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "scikit-learn>=1.10.0",
     "scipy>=1.18.1",
-    "seaborn>=0.13.2",
     "uvicorn>=0.57.0",
 ]
 
 [dependency-groups]
+ml = [
+    "jupyter>=1.1.1",
+    "matplotlib>=3.11.2",
+    "pyarrow>=26.0.1",
+    "seaborn>=0.13.2",
+]
 dev = [
     "httpx>=0.29.0",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
+
+[tool.uv]
+default-groups = ["ml", "dev"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
