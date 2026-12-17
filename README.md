@@ -2,7 +2,7 @@
 
 Ce projet estime le prix de vente d'un appartement ou d'une maison du Val-d'Oise (95), à partir des ventes publiques DVF de 2021 à 2025. Le modèle est accessible via une API.
 
-**Résultat sur les ventes de 2025 : une erreur moyenne (MAE) de 39 253 €, soit 31,4 % de moins que la baseline** (57 241 €). L'objectif était de 15 %.
+**Résultat sur les ventes de 2025 : une erreur moyenne (MAE) de 39 808 €, soit 30,5 % de moins que la baseline** (57 241 €). L'objectif était de 15 %.
 
 ## Lancer le projet
 
@@ -12,7 +12,7 @@ Il faut [uv](https://docs.astral.sh/uv/) et Python 3.12.
 uv sync                                 # installe les dépendances
 uv run python -m src.telecharger        # télécharge les données
 uv run python -m src.nettoyage          # nettoie les ventes
-uv run python -m src.modele             # compare les modèles (~12 min)
+uv run python -m src.modele             # compare les modèles (quelques minutes)
 uv run python -m src.entrainer          # entraîne et évalue le modèle final
 uv run uvicorn api.main:app --reload    # lance l'API : http://127.0.0.1:8000/docs
 uv run pytest                           # lance les tests
@@ -51,7 +51,7 @@ Elle porte seulement sur 2021-2024, pour ne pas regarder les données de test. L
 ## 3. Méthode
 
 - **Entraînement :** 51 620 ventes de 2021 à 2024.
-- **Test :** 11 162 ventes de 2025, réservées à l'évaluation finale.
+- **Test :** 11 162 ventes de 2025, jamais utilisées pour entraîner, régler ou choisir le modèle.
 - **Variables :** type, surface, pièces, terrain, commune, coordonnées, année, mois, distance à Paris et prix au m² médian de la commune.
 - **Baseline :** prix au m² médian de la commune × surface.
 
@@ -69,29 +69,32 @@ Validation croisée temporelle en 5 plis sur 2021-2024 (moyenne ± écart-type) 
 | Ridge | 53 699 ± 1 731 | 146 575 ± 65 447 | −0,157 ± 0,989 | 0,1 |
 | KNeighbors | 51 777 ± 2 386 | 78 431 ± 4 723 | 0,711 ± 0,021 | 0,1 |
 | HistGradientBoosting | 43 196 ± 789 | 66 972 ± 2 228 | 0,789 ± 0,009 | 0,9 |
-| RandomForest | 43 139 ± 1 471 | 67 478 ± 2 661 | 0,786 ± 0,006 | 3,2 |
-| **RandomForest réglé** | **42 510 ± 1 627** | **66 722 ± 3 086** | **0,791 ± 0,007** | 4,1 |
+| RandomForest | 43 139 ± 1 471 | 67 478 ± 2 661 | 0,786 ± 0,006 | 2,8 |
+| LightGBM | 42 320 ± 787 | 66 117 ± 1 684 | 0,794 ± 0,010 | 0,7 |
+| **LightGBM réglé** | **41 612 ± 921** | **65 452 ± 1 694** | **0,798 ± 0,006** | 2,0 |
 
-RandomForest et HistGradientBoosting sont presque à égalité. RandomForest a la MAE la plus basse : il est donc retenu, puis réglé avec 30 essais de `RandomizedSearchCV`.
+LightGBM a la MAE la plus basse : il est donc retenu, puis réglé avec 30 essais de `RandomizedSearchCV`.
+
+**Pourquoi pas la RandomForest ?** C'était le premier modèle retenu, avant l'ajout de LightGBM. Une fois réglée, elle fait un peu moins bien en validation croisée (42 510 €) et un peu mieux sur 2025 (39 253 €). Le choix se fait sur la validation croisée, car choisir d'après 2025 fausserait le test. LightGBM est aussi bien plus léger : 7 Mo au lieu de 535 Mo.
 
 ## 5. Résultat final sur 2025
 
 | | MAE (€) | RMSE (€) | R² | Erreur médiane |
 |---|---:|---:|---:|---:|
-| **RandomForest réglé** | **39 253** | **60 596** | **0,799** | **10,7 %** |
+| **LightGBM réglé** | **39 808** | **60 547** | **0,799** | **11,2 %** |
 | Baseline | 57 241 | 80 333 | 0,646 | 17,5 % |
 
-La moitié des estimations sont à moins de 10,7 % du prix réel.
+La moitié des estimations sont à moins de 11,2 % du prix réel.
 
 ![Prix réel et prix prédit](reports/reel_vs_predit.png)
 
-**Variables les plus utiles :** la surface, de loin, puis le type de bien, la commune et le terrain. La date ne sert presque à rien.
+**Variables les plus utiles :** la surface, de loin, puis la commune, le terrain et le type de bien. La date ne sert presque à rien.
 
 **Où le modèle se trompe :**
 
-- **Maisons :** elles sont plus difficiles à estimer (11,6 % d'erreur médiane) que les appartements (9,9 %).
-- **Communes :** parmi les 15 qui ont le plus de ventes, l'erreur médiane va de 7,8 % à Cergy à 13,0 % à Montmorency.
-- **Les 10 pires erreurs :** neuf sont de grandes maisons vendues plus de 900 000 € et sous-estimées. Ces ventes sont rares (0,4 % de l'entraînement), et DVF ne dit rien du standing ou de l'état du bien. La dixième est une maison de 198 m² à Montlignon, vendue 250 000 € et estimée à 761 345 €, sans doute une vente atypique.
+- **Maisons :** elles sont plus difficiles à estimer (11,8 % d'erreur médiane) que les appartements (10,5 %).
+- **Communes :** parmi les 15 qui ont le plus de ventes, l'erreur médiane va de 8,2 % à Cergy à 13,4 % à Bezons.
+- **Les 10 pires erreurs :** neuf sont de grandes maisons vendues plus de 900 000 € et sous-estimées. Ces ventes sont rares (0,4 % de l'entraînement), et DVF ne dit rien du standing ou de l'état du bien. La dixième est une maison de 198 m² à Montlignon, vendue 250 000 € et estimée à 789 224 €, sans doute une vente atypique.
 
 La liste des 10 erreurs et tous les chiffres sont dans [le rapport d'évaluation](reports/evaluation_finale.md).
 
@@ -114,7 +117,7 @@ Exemple de bien à envoyer à `/estimer` :
 }
 ```
 
-Réponse : `{"prix_estime": 186000.0}`. Une entrée invalide, comme une surface négative ou un bien hors du 95, renvoie une erreur 422.
+Réponse : `{"prix_estime": 191700.0}`. Une entrée invalide, comme une surface négative ou un bien hors du 95, renvoie une erreur 422.
 
 ## Limites
 
