@@ -10,7 +10,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import loguniform, randint
+from lightgbm import LGBMRegressor
+from scipy.stats import loguniform, randint, uniform
 from sklearn.base import BaseEstimator, RegressorMixin, TransformerMixin, clone
 from sklearn.compose import ColumnTransformer, TransformedTargetRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
@@ -119,6 +120,8 @@ MODELES = {
                                           random_state=SEED),
     "HistGradientBoosting": HistGradientBoostingRegressor(random_state=SEED),
     "KNeighbors": KNeighborsRegressor(n_neighbors=15, weights="distance"),
+    "LightGBM": LGBMRegressor(n_estimators=500, learning_rate=0.05, n_jobs=4, random_state=SEED,
+                              verbose=-1),
 }
 
 P = "regressor__modele__"
@@ -138,6 +141,16 @@ ESPACES = {
         P + "l2_regularization": loguniform(1e-3, 10),
     },
     "KNeighbors": {P + "n_neighbors": randint(3, 60), P + "weights": ["uniform", "distance"]},
+    "LightGBM": {
+        P + "learning_rate": loguniform(0.02, 0.2),
+        P + "n_estimators": randint(300, 1200),
+        P + "num_leaves": randint(15, 127),
+        P + "min_child_samples": randint(5, 80),
+        P + "subsample": uniform(0.6, 0.4),
+        P + "subsample_freq": [1],  # sans lui, LightGBM ignore subsample
+        P + "colsample_bytree": uniform(0.4, 0.6),
+        P + "reg_lambda": loguniform(1e-2, 10),
+    },
 }
 
 
@@ -178,7 +191,8 @@ def comparer(X, y) -> pd.DataFrame:
 def regler(nom: str, X, y) -> RandomizedSearchCV:
     recherche = RandomizedSearchCV(
         construire_pipeline(MODELES[nom]), ESPACES[nom], n_iter=30, cv=CV,
-        scoring="neg_mean_absolute_error", random_state=SEED, n_jobs=-1,
+        scoring="neg_mean_absolute_error", random_state=SEED,
+        n_jobs=4,  # × 4 threads par modèle LightGBM
     )
     return recherche.fit(X, y)
 

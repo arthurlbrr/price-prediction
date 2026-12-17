@@ -1,9 +1,13 @@
 {
-  "modele": "RandomForest",
+  "modele": "LightGBM",
   "params": {
-    "max_depth": 40,
-    "max_features": 0.5,
-    "min_samples_leaf": 3,
-    "n_estimators": 292
+    "colsample_bytree": 0.5192294089205034,
+    "learning_rate": 0.020255926514662966,
+    "min_child_samples": 15,
+    "n_estimators": 798,
+    "num_leaves": 95,
+    "reg_lambda": 1.361525746400651,
+    "subsample": 0.9160702162124823,
+    "subsample_freq": 1
   }
 }

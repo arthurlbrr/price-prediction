@@ -1,9 +1,9 @@
 {
   "modele": {
-    "MAE (€)": 39253,
-    "RMSE (€)": 60596,
+    "MAE (€)": 39808,
+    "RMSE (€)": 60547,
     "R²": 0.799,
-    "Erreur médiane (%)": 10.7
+    "Erreur médiane (%)": 11.2
   },
   "baseline": {
     "MAE (€)": 57241,
@@ -11,6 +11,6 @@
     "R²": 0.646,
     "Erreur médiane (%)": 17.5
   },
-  "gain_mae_pct": 31.4,
+  "gain_mae_pct": 30.5,
   "ventes_test": 11162
 }

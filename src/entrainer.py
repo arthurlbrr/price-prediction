@@ -39,7 +39,7 @@ def metriques(y, pred) -> dict:
 
 def erreur_par(groupe: pd.Series, test: pd.DataFrame, n=None) -> pd.DataFrame:
     t = test.groupby(groupe).agg(ventes=("err_abs", "size"), MAE=("err_abs", "mean"),
-    erreur_mediane_pct=("err_pct", "median"))
+                                 erreur_mediane_pct=("err_pct", "median"))
     t = t.sort_values("ventes", ascending=False).head(n)
     return t.round({"MAE": 0, "erreur_mediane_pct": 1})
 
