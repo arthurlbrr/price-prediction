@@ -18,6 +18,13 @@ uv run uvicorn api.main:app --reload    # lance l'API : http://127.0.0.1:8000/do
 uv run pytest                           # lance les tests
 ```
 
+Le modèle entraîné est fourni dans `modeles/`. Pour lancer seulement l'API, Docker suffit :
+
+```bash
+docker build -t estimation-immo .
+docker run -p 8000:8000 estimation-immo
+```
+
 ## 1. Données et nettoyage
 
 Les données viennent de [DVF géolocalisées](https://files.data.gouv.fr/geo-dvf/latest/csv/) (Etalab, DGFiP). Une vente y occupe souvent plusieurs lignes (logement, cave, parking, parcelles), qui répètent toutes le prix total. Le nettoyage garde une seule ligne par vente.

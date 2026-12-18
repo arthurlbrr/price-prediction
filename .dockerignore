@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!uv.lock
+!src/__init__.py
+!src/modele.py
+!api/*.py
+!modeles/meilleur.joblib
